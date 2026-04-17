@@ -1,0 +1,345 @@
+# Data Quality Monitoring System Configuration
+
+# Database Configuration
+database:
+  snowflake:
+    account: "${SNOWFLAKE_ACCOUNT}"
+    user: "${SNOWFLAKE_USER}"
+    password: "${SNOWFLAKE_PASSWORD}"
+    role: "${SNOWFLAKE_ROLE}"
+    database: "${SNOWFLAKE_DATABASE}"
+    warehouse: "${SNOWFLAKE_WAREHOUSE}"
+    schema: "PUBLIC"
+
+# Quality Thresholds
+quality_thresholds:
+  global:
+    # Default thresholds applied to all tables
+    null_percentage:
+      medium: 5.0
+      high: 10.0
+      critical: 20.0
+    
+    duplicate_percentage:
+      medium: 1.0
+      high: 5.0
+      critical: 10.0
+    
+    freshness_days:
+      medium: 3
+      high: 7
+      critical: 14
+    
+    overall_score:
+      excellent: 90
+      good: 80
+      fair: 70
+      poor: 60
+      critical: 0
+  
+  table_specific:
+    RAW.CUSTOMERS:
+      null_percentage:
+        medium: 3.0
+        high: 7.0
+        critical: 15.0
+      
+      freshness_days:
+        medium: 1
+        high: 3
+        critical: 7
+      
+      expected_min_rows: 1000
+      expected_max_rows: 1000000
+    
+    RAW.PRODUCTS:
+      null_percentage:
+        medium: 2.0
+        high: 5.0
+        critical: 10.0
+      
+      freshness_days:
+        medium: 7
+        high: 14
+        critical: 30
+      
+      expected_min_rows: 10
+      expected_max_rows: 10000
+    
+    RAW.ORDERS:
+      null_percentage:
+        medium: 2.0
+        high: 5.0
+        critical: 10.0
+      
+      freshness_days:
+        medium: 1
+        high: 3
+        critical: 7
+      
+      expected_min_rows: 1000
+      expected_max_rows: 1000000
+    
+    RAW.ORDER_ITEMS:
+      null_percentage:
+        medium: 2.0
+        high: 5.0
+        critical: 10.0
+      
+      freshness_days:
+        medium: 1
+        high: 3
+        critical: 7
+      
+      expected_min_rows: 1000
+      expected_max_rows: 5000000
+
+# Quality Scoring Weights
+scoring_weights:
+  completeness: 0.35
+  uniqueness: 0.35
+  freshness: 0.20
+  volume: 0.10
+
+# Alert Configuration
+alerts:
+  enabled: true
+  
+  # Alert Types
+  types:
+    - HIGH_NULL_RATE
+    - DUPLICATE_RECORDS
+    - STALE_DATA
+    - LOW_VOLUME
+    - POOR_QUALITY_SCORE
+  
+  # Priority Levels
+  priorities:
+    CRITICAL:
+      color: "red"
+      notification_immediate: true
+      escalation_hours: 4
+    
+    HIGH:
+      color: "orange"
+      notification_immediate: true
+      escalation_hours: 24
+    
+    MEDIUM:
+      color: "yellow"
+      notification_immediate: false
+      escalation_hours: 72
+    
+    LOW:
+      color: "blue"
+      notification_immediate: false
+      escalation_hours: 168
+  
+  # Alert Statuses
+  statuses:
+    - NEW
+    - ACKNOWLEDGED
+    - IN_PROGRESS
+    - RESOLVED
+    - FALSE_POSITIVE
+  
+  # Quiet Hours (no non-critical notifications)
+  quiet_hours:
+    enabled: true
+    start: "22:00"
+    end: "07:00"
+    timezone: "UTC"
+    weekends: true
+
+# Notification Configuration
+notifications:
+  email:
+    enabled: true
+    smtp_host: "${ALERT_EMAIL_SMTP_HOST}"
+    smtp_port: 587
+    username: "${ALERT_EMAIL_USER}"
+    password: "${ALERT_EMAIL_PASSWORD}"
+    use_tls: true
+    
+    recipients:
+      critical:
+        - "data-team@company.com"
+        - "ops-team@company.com"
+        - "management@company.com"
+      
+      high:
+        - "data-team@company.com"
+        - "ops-team@company.com"
+      
+      medium:
+        - "data-team@company.com"
+      
+      low:
+        - "data-team@company.com"
+    
+    templates:
+      critical_subject: "CRITICAL Data Quality Alert - {alert_count} issues"
+      high_subject: "High Priority Data Quality Alert - {alert_count} issues"
+      medium_subject: "Data Quality Alert - {alert_count} issues"
+      low_subject: "Data Quality Notice - {alert_count} issues"
+  
+  slack:
+    enabled: true
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    
+    channels:
+      critical: "#data-quality-alerts"
+      high: "#data-quality"
+      medium: "#data-quality"
+      low: "#data-quality"
+    
+    username: "Data Quality Bot"
+    icon_emoji: ":data-quality:"
+    
+    templates:
+      critical: ":rotating_light: *CRITICAL Data Quality Alert*\\n\\n{alert_details}\\n\\nPlease investigate immediately!"
+      high: ":warning: *High Priority Data Quality Alert*\\n\\n{alert_details}\\n\\nPlease investigate within 24 hours."
+      medium: ":information_source: *Data Quality Alert*\\n\\n{alert_details}\\n\\nPlease investigate when convenient."
+      low: ":information_source: *Data Quality Notice*\\n\\n{alert_details}\\n\\nFor your information."
+
+# Monitoring Configuration
+monitoring:
+  # Check frequency (in minutes)
+  check_frequency: 30
+  
+  # Data retention (in days)
+  retention:
+    alerts: 90
+    metrics: 365
+    logs: 30
+  
+  # Dashboard refresh frequency (in minutes)
+  dashboard_refresh: 5
+  
+  # Performance thresholds
+  performance:
+    max_query_time_seconds: 300
+    max_memory_usage_gb: 8
+    max_concurrent_checks: 5
+
+# Integration Configuration
+integrations:
+  great_expectations:
+    enabled: true
+    data_context_dir: "${GX_DATA_CONTEXT_DIR}"
+    checkpoint_name: "data_quality_checkpoint"
+    
+    expectation_suites:
+      - "customers_quality"
+      - "products_quality"
+      - "orders_quality"
+      - "order_items_quality"
+  
+  airflow:
+    enabled: true
+    dag_ids:
+      - "data_quality_monitoring"
+      - "data_quality_alerting"
+    
+    schedules:
+      monitoring: "0 6 * * *"  # Daily at 6 AM
+      alerting: "*/30 * * * *"  # Every 30 minutes
+  
+  bi_tools:
+    tableu:
+      enabled: false
+      server_url: ""
+      username: ""
+      password: ""
+      workbook_name: "Data Quality Dashboard"
+    
+    power_bi:
+      enabled: false
+      workspace_id: ""
+      dataset_name: "Data Quality Metrics"
+
+# Security Configuration
+security:
+  # Authentication
+  authentication:
+    method: "oauth"  # oauth, basic, ldap
+    oauth_provider: "company_oauth"
+    
+  # Authorization
+  authorization:
+    roles:
+      - "admin"
+      - "data_quality_analyst"
+      - "data_quality_engineer"
+      - "viewer"
+    
+    permissions:
+      admin:
+        - "all"
+      
+      data_quality_analyst:
+        - "view_dashboard"
+        - "acknowledge_alerts"
+        - "update_thresholds"
+        - "generate_reports"
+      
+      data_quality_engineer:
+        - "view_dashboard"
+        - "acknowledge_alerts"
+        - "update_thresholds"
+        - "configure_rules"
+        - "manage_system"
+      
+      viewer:
+        - "view_dashboard"
+        - "view_reports"
+  
+  # Data Privacy
+  data_privacy:
+    mask_sensitive_columns: true
+    sensitive_patterns:
+      - "email"
+      - "phone"
+      - "ssn"
+      - "credit_card"
+    
+    retention_policy:
+      personal_data_days: 90
+      audit_logs_days: 365
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  handlers:
+    console:
+      enabled: true
+      level: "INFO"
+    
+    file:
+      enabled: true
+      level: "DEBUG"
+      file_path: "logs/data_quality.log"
+      max_file_size_mb: 100
+      backup_count: 5
+    
+    syslog:
+      enabled: false
+      level: "WARNING"
+      facility: "local0"
+      address: "localhost:514"
+
+# Development Configuration
+development:
+  debug_mode: false
+  mock_data: false
+  test_database: "DATA_QUALITY_DB_TEST"
+  test_warehouse: "DATA_QUALITY_WH_TEST"
+  
+  # Feature flags
+  features:
+    custom_rules: true
+    advanced_analytics: true
+    real_time_monitoring: false
+    ml_anomaly_detection: false

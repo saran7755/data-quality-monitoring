@@ -1,0 +1,37 @@
+table_name,metric_type,threshold_value,alert_level,description
+RAW.CUSTOMERS,null_percentage,5.0,MEDIUM,Maximum acceptable null percentage
+RAW.CUSTOMERS,null_percentage,10.0,HIGH,High null percentage threshold
+RAW.CUSTOMERS,null_percentage,20.0,CRITICAL,Critical null percentage threshold
+RAW.CUSTOMERS,duplicate_percentage,1.0,MEDIUM,Maximum acceptable duplicate percentage
+RAW.CUSTOMERS,duplicate_percentage,5.0,HIGH,High duplicate percentage threshold
+RAW.CUSTOMERS,duplicate_percentage,10.0,CRITICAL,Critical duplicate percentage threshold
+RAW.CUSTOMERS,freshness_days,3.0,MEDIUM,Maximum days since latest data
+RAW.CUSTOMERS,freshness_days,7.0,HIGH,High freshness threshold
+RAW.CUSTOMERS,freshness_days,14.0,CRITICAL,Critical freshness threshold
+RAW.PRODUCTS,null_percentage,5.0,MEDIUM,Maximum acceptable null percentage
+RAW.PRODUCTS,null_percentage,10.0,HIGH,High null percentage threshold
+RAW.PRODUCTS,null_percentage,20.0,CRITICAL,Critical null percentage threshold
+RAW.PRODUCTS,duplicate_percentage,1.0,MEDIUM,Maximum acceptable duplicate percentage
+RAW.PRODUCTS,duplicate_percentage,5.0,HIGH,High duplicate percentage threshold
+RAW.PRODUCTS,duplicate_percentage,10.0,CRITICAL,Critical duplicate percentage threshold
+RAW.PRODUCTS,freshness_days,7.0,MEDIUM,Maximum days since latest data
+RAW.PRODUCTS,freshness_days,14.0,HIGH,High freshness threshold
+RAW.PRODUCTS,freshness_days,30.0,CRITICAL,Critical freshness threshold
+RAW.ORDERS,null_percentage,5.0,MEDIUM,Maximum acceptable null percentage
+RAW.ORDERS,null_percentage,10.0,HIGH,High null percentage threshold
+RAW.ORDERS,null_percentage,20.0,CRITICAL,Critical null percentage threshold
+RAW.ORDERS,duplicate_percentage,1.0,MEDIUM,Maximum acceptable duplicate percentage
+RAW.ORDERS,duplicate_percentage,5.0,HIGH,High duplicate percentage threshold
+RAW.ORDERS,duplicate_percentage,10.0,CRITICAL,Critical duplicate percentage threshold
+RAW.ORDERS,freshness_days,1.0,MEDIUM,Maximum days since latest data
+RAW.ORDERS,freshness_days,3.0,HIGH,High freshness threshold
+RAW.ORDERS,freshness_days,7.0,CRITICAL,Critical freshness threshold
+RAW.ORDER_ITEMS,null_percentage,5.0,MEDIUM,Maximum acceptable null percentage
+RAW.ORDER_ITEMS,null_percentage,10.0,HIGH,High null percentage threshold
+RAW.ORDER_ITEMS,null_percentage,20.0,CRITICAL,Critical null percentage threshold
+RAW.ORDER_ITEMS,duplicate_percentage,1.0,MEDIUM,Maximum acceptable duplicate percentage
+RAW.ORDER_ITEMS,duplicate_percentage,5.0,HIGH,High duplicate percentage threshold
+RAW.ORDER_ITEMS,duplicate_percentage,10.0,CRITICAL,Critical duplicate percentage threshold
+RAW.ORDER_ITEMS,freshness_days,1.0,MEDIUM,Maximum days since latest data
+RAW.ORDER_ITEMS,freshness_days,3.0,HIGH,High freshness threshold
+RAW.ORDER_ITEMS,freshness_days,7.0,CRITICAL,Critical freshness threshold

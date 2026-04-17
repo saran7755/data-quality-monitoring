@@ -1,0 +1,83 @@
+name: 'data_quality_monitoring'
+version: '1.0.0'
+config-version: 2
+
+profile: 'data_quality_monitoring'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: "target"
+clean-targets:
+  - "target"
+  - dbt_packages
+
+models:
+  data_quality_monitoring:
+    staging:
+      +materialized: table
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+      core:
+        +materialized: table
+        +schema: core
+      monitoring:
+        +materialized: view
+        +schema: monitoring
+      alerts:
+        +materialized: table
+        +schema: alerts
+      metrics:
+        +materialized: table
+        +schema: metrics
+
+seeds:
+  data_quality_monitoring:
+    +materialized: table
+    +schema: seeds
+
+snapshots:
+  data_quality_monitoring:
+    +materialized: table
+    +schema: snapshots
+
+tests:
+  data_quality_monitoring:
+    +schema: tests
+
+# Quoting and casing
+quoting:
+  identifier: false
+  database: false
+  schema: false
+
+# Custom data tests
+tests:
+  data_quality_monitoring:
+    # Custom test configurations
+    +severity: warn
+    +store_failures: true
+    +tags: ['data-quality']
+
+# Dispatch configuration
+dispatch:
+  - macro_namespace: dbt
+    search_order: ['data_quality_monitoring', 'dbt']
+
+# On-run-start hooks
+on-run-start:
+  - "{{ set_schema_var() }}"
+  - "{{ log('Starting data quality monitoring run', info=True) }}"
+
+# On-run-end hooks  
+on-run-end:
+  - "{{ log_quality_metrics() }}"
+  - "{{ send_alerts_if_needed() }}"

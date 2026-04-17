@@ -1,0 +1,149 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  quality-check:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install black isort flake8 mypy bandit safety
+        pip install -r requirements.txt
+
+    - name: Check code formatting with Black
+      run: |
+        black --check --diff scripts/
+
+    - name: Check import sorting with isort
+      run: |
+        isort --check-only --diff scripts/
+
+    - name: Lint with flake8
+      run: |
+        flake8 scripts/ --format=github --output-file=flake8-report.txt
+
+    - name: Type checking with mypy
+      run: |
+        mypy scripts/ --ignore-missing-imports --junit-xml=mypy-report.xml
+
+    - name: Security scan with Bandit
+      run: |
+        bandit -r scripts/ -f json -o bandit-report.json
+
+    - name: Check dependencies for security vulnerabilities
+      run: |
+        safety check --json --output safety-report.json
+
+    - name: Upload quality reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: quality-reports
+        path: |
+          flake8-report.txt
+          mypy-report.xml
+          bandit-report.json
+          safety-report.json
+
+    - name: Comment PR with quality results
+      uses: actions/github-script@v6
+      if: github.event_name == 'pull_request'
+      with:
+        script: |
+          const fs = require('fs');
+          
+          // Read reports
+          const flake8Report = fs.readFileSync('flake8-report.txt', 'utf8');
+          const banditReport = JSON.parse(fs.readFileSync('bandit-report.json', 'utf8'));
+          const safetyReport = JSON.parse(fs.readFileSync('safety-report.json', 'utf8'));
+          
+          // Create comment
+          let comment = '## Code Quality Report\n\n';
+          
+          // Flake8 results
+          comment += '### Linting (flake8)\n';
+          if (flake8Report.trim()) {
+            comment += '```\n' + flake8Report + '\n```\n';
+          } else {
+            comment += 'No linting issues found! :white_check_mark:\n';
+          }
+          
+          // Security issues
+          comment += '\n### Security (Bandit)\n';
+          if (banditReport.results.length > 0) {
+            comment += `Found ${banditReport.results.length} security issues.\n`;
+          } else {
+            comment += 'No security issues found! :white_check_mark:\n';
+          }
+          
+          // Dependency issues
+          comment += '\n### Dependencies (Safety)\n';
+          if (safetyReport.vulnerabilities.length > 0) {
+            comment += `Found ${safetyReport.vulnerabilities.length} dependency vulnerabilities.\n`;
+          } else {
+            comment += 'No dependency vulnerabilities found! :white_check_mark:\n';
+          }
+          
+          // Post comment
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+
+  dbt-quality:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dbt
+      run: |
+        python -m pip install --upgrade pip
+        pip install dbt-core dbt-snowflake dbt-expectations
+
+    - name: Install dbt packages
+      run: |
+        cd dbt_project
+        dbt deps
+
+    - name: Run dbt parse
+      run: |
+        cd dbt_project
+        dbt parse --target test
+
+    - name: Check dbt model documentation
+      run: |
+        cd dbt_project
+        dbt docs generate --target test
+        # Check if all models have descriptions
+        python scripts/check_descriptions.py
+
+    - name: Upload dbt docs
+      uses: actions/upload-artifact@v3
+      with:
+        name: dbt-docs
+        path: dbt_project/target/

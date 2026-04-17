@@ -1,0 +1,280 @@
+version: 2
+
+models:
+  - name: stg_data_quality_config
+    description: "Configuration parameters for data quality monitoring"
+    columns:
+      - name: table_name
+        description: "Name of the monitored table"
+        tests:
+          - not_null
+          - unique
+      - name: alert_level
+        description: "Alert severity level"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
+      - name: metric_type
+        description: "Quality metric type"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['completeness', 'uniqueness', 'freshness', 'volume']
+
+  - name: stg_source_data_stats
+    description: "Statistics collected from source data tables"
+    columns:
+      - name: table_name
+        description: "Name of the source table"
+        tests:
+          - not_null
+      - name: total_rows
+        description: "Total number of rows in the table"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: null_primary_key_pct
+        description: "Percentage of null values in primary key"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  - name: int_quality_metrics
+    description: "Intermediate quality metrics calculations"
+    columns:
+      - name: table_name
+        description: "Name of the monitored table"
+        tests:
+          - not_null
+          - unique
+      - name: overall_score
+        description: "Overall quality score (0-100)"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: quality_tier
+        description: "Quality tier classification"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'CRITICAL']
+
+  - name: core_data_quality_dashboard
+    description: "Executive dashboard for data quality monitoring"
+    columns:
+      - name: table_name
+        description: "Name of the monitored table"
+        tests:
+          - not_null
+          - unique
+      - name: overall_score
+        description: "Overall quality score"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: risk_level
+        description: "Risk level assessment"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
+      - name: overall_status
+        description: "Overall status indicator"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HEALTHY', 'NEEDS_ATTENTION', 'ISSUES_DETECTED', 'CRITICAL']
+
+  - name: data_quality_alerts
+    description: "Alerts for data quality issues"
+    columns:
+      - name: alert_id
+        description: "Unique alert identifier"
+        tests:
+          - not_null
+          - unique
+      - name: alert_type
+        description: "Type of data quality alert"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HIGH_NULL_RATE', 'DUPLICATE_RECORDS', 'STALE_DATA', 'LOW_VOLUME', 'POOR_QUALITY_SCORE']
+      - name: priority_level
+        description: "Alert priority level"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
+      - name: alert_status
+        description: "Current alert status"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['NEW', 'ACKNOWLEDGED', 'RESOLVED']
+
+  - name: quality_metrics_history
+    description: "Historical quality metrics for trend analysis"
+    columns:
+      - name: week_start
+        description: "Start of the week period"
+        tests:
+          - not_null
+      - name: table_name
+        description: "Name of the monitored table"
+        tests:
+          - not_null
+      - name: avg_overall_score
+        description: "Average overall score for the week"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: trend_direction
+        description: "Trend direction for the week"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['IMPROVING', 'DECLINING', 'STABLE']
+
+  - name: data_quality_summary
+    description: "High-level summary for executive monitoring"
+    columns:
+      - name: total_tables_monitored
+        description: "Total number of tables being monitored"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: average_quality_score
+        description: "Average quality score across all tables"
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+      - name: overall_system_health
+        description: "Overall system health status"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HEALTHY', 'NEEDS_ATTENTION', 'WARNING', 'CRITICAL']
+
+# Source Data Tests
+sources:
+  - name: raw_data
+    description: "Raw source data for quality monitoring"
+    tables:
+      - name: customers
+        description: "Customer data source"
+        columns:
+          - name: customer_id
+            description: "Unique customer identifier"
+            tests:
+              - not_null
+              - unique
+          - name: email
+            description: "Customer email address"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  regex: "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+        tests:
+          - dbt_expectations.expect_table_row_count_to_be_between:
+              min_value: 100
+
+      - name: products
+        description: "Product data source"
+        columns:
+          - name: product_id
+            description: "Unique product identifier"
+            tests:
+              - not_null
+              - unique
+          - name: product_name
+            description: "Product name"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_of_type:
+                  column_type: VARCHAR
+        tests:
+          - dbt_expectations.expect_table_row_count_to_be_between:
+              min_value: 10
+
+      - name: orders
+        description: "Order data source"
+        columns:
+          - name: order_id
+            description: "Unique order identifier"
+            tests:
+              - not_null
+              - unique
+          - name: customer_id
+            description: "Customer identifier"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw_data', 'customers')
+                  field: customer_id
+          - name: order_date
+            description: "Order date"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: "2020-01-01"
+                  max_value: "current_timestamp"
+          - name: order_amount
+            description: "Order amount"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+        tests:
+          - dbt_expectations.expect_table_row_count_to_be_between:
+              min_value: 1000
+
+      - name: order_items
+        description: "Order line items"
+        columns:
+          - name: order_item_id
+            description: "Unique order item identifier"
+            tests:
+              - not_null
+              - unique
+          - name: order_id
+            description: "Order identifier"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw_data', 'orders')
+                  field: order_id
+          - name: product_id
+            description: "Product identifier"
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw_data', 'products')
+                  field: product_id
+          - name: quantity
+            description: "Item quantity"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 1
+          - name: unit_price
+            description: "Unit price"
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+        tests:
+          - dbt_expectations.expect_table_row_count_to_be_between:
+              min_value: 1000
